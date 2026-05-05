@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B2C GM Dashboard — May 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --surface2: #1a1f2a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --accent: #00e5a0;
+    --accent2: #ffd166;
+    --accent3: #ef476f;
+    --accent4: #118ab2;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --mono: 'DM Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--border2);
+    padding-bottom: 20px;
+  }
+  .header-left .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .header-left h1 {
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .header-left h1 span { color: var(--accent); }
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .live-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+  .header-date { color: var(--muted); font-size: 11px; }
+
+  /* KPI grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 14px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card:hover { border-color: var(--border2); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--kpi-accent, var(--accent));
+    opacity: 0.7;
+  }
+  .kpi-label {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .kpi-value {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .kpi-sub {
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .kpi-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    margin-top: 6px;
+  }
+  .badge-green { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .badge-yellow { background: rgba(255,209,102,0.12); color: var(--accent2); }
+  .badge-red { background: rgba(239,71,111,0.12); color: var(--accent3); }
+
+  /* Layout: two columns */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* Panel */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .panel-tag {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-body { padding: 18px; }
+
+  /* Cluster table */
+  .cluster-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .cluster-table th {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cluster-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    font-size: 12px;
+  }
+  .cluster-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .cluster-table tr:last-child td { border-bottom: none; }
+  .cluster-name { font-weight: 500; color: var(--text); }
+  .cluster-region {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .bar-cell { width: 100px; }
+  .bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bar-bg {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+  .bar-val { font-size: 11px; color: var(--muted); min-width: 28px; text-align: right; }
+  .delta-val {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .delta-pos { color: var(--accent); background: rgba(0,229,160,0.1); }
+  .delta-neg { color: var(--accent3); background: rgba(239,71,111,0.1); }
+  .delta-zero { color: var(--muted); }
+
+  /* Offering mix donut */
+  .donut-wrap {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin: 8px auto 16px;
+  }
+  .donut-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .donut-center-val {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .donut-center-label { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin-top: 4px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .legend-label { color: var(--muted); }
+  .legend-pct { margin-left: auto; color: var(--text); font-weight: 500; }
+
+  /* Bottom row */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* Checklist */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-icon {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 10px;
+  }
+  .check-pass { background: rgba(0,229,160,0.15); color: var(--accent); }
+  .check-warn { background: rgba(255,209,102,0.15); color: var(--accent2); }
+
+  /* Section divider */
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 6px 10px 4px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Scrollable table body */
+  .table-scroll { max-height: 380px; overflow-y: auto; }
+  .table-scroll::-webkit-scrollbar { width: 4px; }
+  .table-scroll::-webkit-scrollbar-track { background: transparent; }
+  .table-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* Filter tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .tab {
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+    letter-spacing: 0.06em;
+    font-family: var(--mono);
+  }
+  .tab:hover { border-color: var(--border2); color: var(--text); }
+  .tab.active { background: rgba(0,229,160,0.12); border-color: rgba(0,229,160,0.3); color: var(--accent); }
+
+  .no-results { padding: 24px; text-align: center; color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+    .bottom-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 700px) {
+    body { padding: 14px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="eyebrow">SolarSquare Energy · B2C</div>
+    <h1>GM <span>Dashboard</span></h1>
+  </div>
+  <div class="header-right">
+    <div class="live-pill"><span class="live-dot"></span> Live</div>
+    <div class="header-date" id="live-date">May 05, 2026 · 00:00:00</div>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+  <div class="kpi-card" style="--kpi-accent:#00e5a0">
+    <div class="kpi-label">HoTos (Bookings)</div>
+    <div class="kpi-value">123</div>
+    <div class="kpi-sub">Pan India · May 26</div>
+  </div>
+  <div class="kpi-card" style="--kpi-accent:#ffd166">
+    <div class="kpi-label">Installed Capacity</div>
+    <div class="kpi-value">464 <span style="font-size:14px;opacity:.6">kWp</span></div>
+    <div class="kpi-sub">Avg 3.77 kW/order</div>
+  </div>
+  <div class="kpi-card" style="--kpi-accent:#118ab2">
+    <div class="kpi-label">Revenue</div>
+    <div class="kpi-value">₹3.21 <span style="font-size:14px;opacity:.6">Cr</span></div>
+    <div class="kpi-sub">AOV ₹2.61 L</div>
+  </div>
+  <div class="kpi-card" style="--kpi-accent:#00e5a0">
+    <div class="kpi-label">GMB</div>
+    <div class="kpi-value">42.09<span style="font-size:14px;opacity:.6">%</span></div>
+    <div class="kpi-sub">Booking gross margin</div>
+  </div>
+  <div class="kpi-card" style="--kpi-accent:#ffd166">
+    <div class="kpi-label">GME</div>
+    <div class="kpi-value">41.91<span style="font-size:14px;opacity:.6">%</span></div>
+    <div class="kpi-sub">Expected gross margin</div>
+  </div>
+  <div class="kpi-card" style="--kpi-accent:#00e5a0">
+    <div class="kpi-label">GMB – GME Delta</div>
+    <div class="kpi-value">0.18<span style="font-size:14px;opacity:.6">%</span></div>
+    <div class="kpi-sub"><span class="kpi-badge badge-green">✓ Within target</span></div>
+  </div>
+</div>
+
+<!-- Main grid -->
+<div class="main-grid">
+
+  <!-- Cluster table (left) -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Cluster Performance</div>
+      <div class="panel-tag">HoTos · GMB · GME · Delta</div>
+    </div>
+    <div class="tabs" id="region-tabs">
+      <div class="tab active" data-region="all">All</div>
+      <div class="tab" data-region="Metro">Metro</div>
+      <div class="tab" data-region="Tier 1">Tier 1</div>
+      <div class="tab" data-region="MP">MP</div>
+      <div class="tab" data-region="Rest of MH">Rest of MH</div>
+      <div class="tab" data-region="GJ">Gujarat</div>
+      <div class="tab" data-region="Delhi">Delhi</div>
+      <div class="tab" data-region="UP">UP</div>
+      <div class="tab" data-region="Rest of India">Rest of India</div>
+    </div>
+    <div class="table-scroll">
+      <table class="cluster-table">
+        <thead>
+          <tr>
+            <th>Cluster</th>
+            <th>HoTos</th>
+            <th>kWp</th>
+            <th>Rev (Cr)</th>
+            <th style="width:130px">GMB</th>
+            <th>Delta</th>
+          </tr>
+        </thead>
+        <tbody id="cluster-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right side: donut + checklist -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <!-- Offering mix -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Offering Mix</div>
+        <div class="panel-tag">May 26 · 123 bookings</div>
+      </div>
+      <div class="panel-body">
+        <div class="donut-wrap">
+          <canvas id="donutChart"></canvas>
+          <div class="donut-center">
+            <div class="donut-center-val" style="color:var(--accent)">73%</div>
+            <div class="donut-center-label">GoodZero</div>
+          </div>
+        </div>
+        <div class="legend-grid">
+          <div class="legend-item"><div class="legend-dot" style="background:#00e5a0"></div><span class="legend-label">GoodZero</span><span class="legend-pct">73%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#118ab2"></div><span class="legend-label">SSE Blue</span><span class="legend-pct">11%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ffd166"></div><span class="legend-label">GZ Pro</span><span class="legend-pct">7%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ef476f"></div><span class="legend-label">GZ Uno</span><span class="legend-pct">7%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#6b7280"></div><span class="legend-label">Regular</span><span class="legend-pct">1%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Checklist -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Dashboard Checklist</div>
+        <div class="panel-tag">QC · May 26</div>
+      </div>
+      <div class="panel-body" style="padding:8px 18px;">
+        <ul class="checklist">
+          <li>
+            <div class="check-icon check-pass">✓</div>
+            GMB – GME positive for all clusters
+          </li>
+          <li>
+            <div class="check-icon check-pass">✓</div>
+            Delta &lt;1% for all clusters
+          </li>
+          <li>
+            <div class="check-icon check-warn">!</div>
+            HoTo count — verify vs DRD
+          </li>
+          <li>
+            <div class="check-icon check-warn">!</div>
+            AOV (₹2.61L) — verify vs DRD
+          </li>
+          <li>
+            <div class="check-icon check-warn">!</div>
+            AOS (3.77 kW) — verify vs DRD
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom row -->
+<div class="bottom-grid">
+
+  <!-- GMB bar chart -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">GMB by Cluster</div>
+      <div class="panel-tag">Active clusters only</div>
+    </div>
+    <div class="panel-body" style="padding:14px 18px;">
+      <div style="position:relative;height:220px;">
+        <canvas id="gmbChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revenue chart -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Revenue by Cluster</div>
+      <div class="panel-tag">₹ Crores · Top clusters</div>
+    </div>
+    <div class="panel-body" style="padding:14px 18px;">
+      <div style="position:relative;height:220px;">
+        <canvas id="revChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top cluster stats -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Top Clusters</div>
+      <div class="panel-tag">By GM absolute value</div>
+    </div>
+    <div class="panel-body" style="padding:10px 0;">
+      <div id="top-clusters"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────
+const clusters = [
+  // name, region, hotos, kwp, rev, gmb, gme
+  { n: 'Pune',       r: 'Metro',        h: 44, k: 152,  rev: 1.06, gmb: 42.4, gme: 42.2 },
+  { n: 'Nagpur',     r: 'Tier 1',       h: 5,  k: 17,   rev: 0.12, gmb: 44.6, gme: 44.7 },
+  { n: 'Lucknow',    r: 'Tier 1',       h: 9,  k: 32,   rev: 0.22, gmb: 42.2, gme: 41.9 },
+  { n: 'Kanpur',     r: 'Tier 1',       h: 9,  k: 38,   rev: 0.25, gmb: 40.5, gme: 40.5 },
+  { n: 'Jaipur',     r: 'Tier 1',       h: 4,  k: 19,   rev: 0.13, gmb: 38.2, gme: 38.2 },
+  { n: 'Bengaluru',  r: 'Metro',        h: 2,  k: 8,    rev: 0.06, gmb: 44.2, gme: 44.2 },
+  { n: 'Chennai',    r: 'Metro',        h: 9,  k: 32,   rev: 0.23, gmb: 42.5, gme: 42.4 },
+  { n: 'Noida',      r: 'Delhi',        h: 5,  k: 24,   rev: 0.17, gmb: 39.1, gme: 38.4 },
+  { n: 'Gurgaon',    r: 'Delhi',        h: 3,  k: 12,   rev: 0.09, gmb: 43.1, gme: 42.5 },
+  { n: 'Delhi',      r: 'Delhi',        h: 3,  k: 13,   rev: 0.09, gmb: 44.4, gme: 44.1 },
+  { n: 'Hyderabad',  r: 'Rest of India',h: 4,  k: 15,   rev: 0.10, gmb: 42.4, gme: 42.4 },
+  { n: 'Jabalpur',   r: 'MP',           h: 6,  k: 20,   rev: 0.14, gmb: 44.8, gme: 44.7 },
+  { n: 'Gwalior',    r: 'MP',           h: 1,  k: 5,    rev: 0.03, gmb: 40.2, gme: 40.2 },
+  { n: 'Indore',     r: 'MP',           h: 2,  k: 6,    rev: 0.05, gmb: 44.0, gme: 44.0 },
+  { n: 'Bhopal',     r: 'MP',           h: 5,  k: 17,   rev: 0.12, gmb: 42.8, gme: 42.4 },
+  { n: 'Nashik',     r: 'Rest of MH',   h: 3,  k: 13,   rev: 0.08, gmb: 41.1, gme: 41.1 },
+  { n: 'Kolhapur',   r: 'Rest of MH',   h: 2,  k: 6,    rev: 0.04, gmb: 44.0, gme: 44.0 },
+  { n: 'Amravati',   r: 'Rest of MH',   h: 1,  k: 3,    rev: 0.02, gmb: 39.6, gme: 39.6 },
+  { n: 'Varanasi',   r: 'UP',           h: 3,  k: 12,   rev: 0.08, gmb: 44.2, gme: 43.9 },
+  { n: 'Agra',       r: 'UP',           h: 1,  k: 4,    rev: 0.03, gmb: 41.0, gme: 40.4 },
+  { n: 'Meerut',     r: 'UP',           h: 1,  k: 8,    rev: 0.05, gmb: 35.2, gme: 34.8 },
+  { n: 'Jalgaon',    r: 'Rest of India',h: 1,  k: 4,    rev: 0.03, gmb: 41.3, gme: 41.3 },
+  { n: 'GJ',         r: 'GJ',           h: 0,  k: 0,    rev: 0.00, gmb: 0.0,  gme: 0.0 },
+].filter(c => c.h > 0);
+
+// ─── CLOCK ───────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const d = now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const t = now.toLocaleTimeString('en-IN',{hour12:false});
+  document.getElementById('live-date').textContent = `${d} · ${t}`;
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ─── CLUSTER TABLE ───────────────────────────────────────────────────
+const maxHoto = Math.max(...clusters.map(c=>c.h));
+let activeRegion = 'all';
+
+function renderTable() {
+  const filtered = activeRegion === 'all' ? clusters : clusters.filter(c => c.r === activeRegion);
+  const tbody = document.getElementById('cluster-tbody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="no-results">No clusters in this region</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(c => {
+    const delta = (c.gmb - c.gme).toFixed(2);
+    const dClass = delta > 0 ? 'delta-pos' : delta < 0 ? 'delta-neg' : 'delta-zero';
+    const dSign = delta > 0 ? '+' : '';
+    const barPct = Math.round((c.h / maxHoto) * 100);
+    return `<tr>
+      <td>
+        <div class="cluster-name">${c.n}</div>
+        <div class="cluster-region">${c.r}</div>
+      </td>
+      <td style="font-weight:500;color:var(--text)">${c.h}</td>
+      <td style="color:var(--muted)">${c.k}</td>
+      <td style="color:var(--muted)">₹${c.rev.toFixed(2)}</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:${barPct}%;background:${c.gmb >= 42 ? 'var(--accent)' : c.gmb >= 39 ? 'var(--accent2)' : 'var(--accent3)'}"></div></div>
+          <div class="bar-val">${c.gmb.toFixed(1)}%</div>
+        </div>
+      </td>
+      <td><span class="delta-val ${dClass}">${dSign}${delta}%</span></td>
+    </tr>`;
+  }).join('');
+}
+
+document.getElementById('region-tabs').addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  activeRegion = tab.dataset.region;
+  renderTable();
+});
+renderTable();
+
+// ─── TOP CLUSTERS ─────────────────────────────────────────────────────
+const sorted = [...clusters].sort((a,b) => (b.gmb/100 * b.rev) - (a.gmb/100 * a.rev)).slice(0,6);
+document.getElementById('top-clusters').innerHTML = sorted.map((c,i) => {
+  const gmAbs = (c.gmb/100 * c.rev).toFixed(3);
+  return `<div style="display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border)">
+    <div style="font-size:11px;color:var(--muted);width:16px;text-align:right">${i+1}</div>
+    <div style="flex:1">
+      <div style="font-size:12px;font-weight:500;color:var(--text)">${c.n}</div>
+      <div style="font-size:10px;color:var(--muted)">${c.r}</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:12px;color:var(--accent)">₹${gmAbs} Cr</div>
+      <div style="font-size:10px;color:var(--muted)">${c.gmb.toFixed(1)}% GMB</div>
+    </div>
+  </div>`;
+}).join('');
+
+// ─── DONUT CHART ─────────────────────────────────────────────────────
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['GoodZero','SSE Blue','GZ Pro','GZ Uno','Regular'],
+    datasets: [{
+      data: [73, 11, 7, 7, 1],
+      backgroundColor: ['#00e5a0','#118ab2','#ffd166','#ef476f','#4b5563'],
+      borderWidth: 0,
+      hoverOffset: 4
+    }]
+  },
+  options: {
+    cutout: '68%',
+    plugins: { legend: { display: false }, tooltip: {
+      callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}%` }
+    }},
+    animation: { animateRotate: true, duration: 800 }
+  }
+});
+
+// ─── GMB BAR CHART ───────────────────────────────────────────────────
+const topByHoto = [...clusters].sort((a,b) => b.h - a.h).slice(0,10);
+new Chart(document.getElementById('gmbChart'), {
+  type: 'bar',
+  data: {
+    labels: topByHoto.map(c => c.n),
+    datasets: [{
+      label: 'GMB %',
+      data: topByHoto.map(c => c.gmb),
+      backgroundColor: topByHoto.map(c => c.gmb >= 43 ? '#00e5a0' : c.gmb >= 40 ? '#ffd166' : '#ef476f'),
+      borderRadius: 4,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: {
+      callbacks: { label: ctx => ` GMB: ${ctx.raw.toFixed(1)}%` }
+    }},
+    scales: {
+      x: {
+        ticks: { color: '#6b7280', font: { size: 10 }, maxRotation: 35 },
+        grid: { display: false },
+        border: { color: 'rgba(255,255,255,0.07)' }
+      },
+      y: {
+        min: 34, max: 46,
+        ticks: { color: '#6b7280', font: { size: 10 }, callback: v => v + '%' },
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        border: { display: false }
+      }
+    },
+    animation: { duration: 700, easing: 'easeOutQuart' }
+  }
+});
+
+// ─── REVENUE CHART ───────────────────────────────────────────────────
+const topByRev = [...clusters].sort((a,b) => b.rev - a.rev).slice(0,8);
+new Chart(document.getElementById('revChart'), {
+  type: 'bar',
+  data: {
+    labels: topByRev.map(c => c.n),
+    datasets: [{
+      label: 'Revenue (₹ Cr)',
+      data: topByRev.map(c => c.rev),
+      backgroundColor: '#118ab2',
+      borderRadius: 4,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: {
+      callbacks: { label: ctx => ` ₹${ctx.raw.toFixed(2)} Cr` }
+    }},
+    scales: {
+      x: {
+        ticks: { color: '#6b7280', font: { size: 10 }, maxRotation: 35 },
+        grid: { display: false },
+        border: { color: 'rgba(255,255,255,0.07)' }
+      },
+      y: {
+        ticks: { color: '#6b7280', font: { size: 10 }, callback: v => '₹' + v.toFixed(1) },
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        border: { display: false }
+      }
+    },
+    animation: { duration: 700, easing: 'easeOutQuart' }
+  }
+});
+</script>
+</body>
+</html>
